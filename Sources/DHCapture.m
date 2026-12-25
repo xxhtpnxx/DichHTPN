@@ -122,11 +122,31 @@ extern UIImage *_UICreateScreenUIImage(void) NS_RETURNS_RETAINED;
     }
 }
 
-+ (void)read:(UIImage *)image completion:(void (^)(NSArray<DHBlock *> *, NSString *))completion {
++ (dispatch_queue_t)queue {
     static dispatch_queue_t queue; static dispatch_once_t once;
     dispatch_once(&once, ^{ queue = dispatch_queue_create("com.xxhtpnxx.dichhtpn.ocr", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INITIATED, 0)); });
+    return queue;
+}
+
++ (void)readAll:(UIImage *)image completion:(void (^)(NSString *, NSString *))completion {
     [DHPrefs sync];
-    dispatch_async(queue, ^{ @autoreleasepool {
+    dispatch_async([self queue], ^{ @autoreleasepool {
+        NSString *error = nil, *text = nil;
+        @try {
+            CGImageRef cg = image.CGImage;
+            NSData *px = cg ? [self pixels:cg] : nil;
+            NSArray *lines = px ? [self recognize:px width:CGImageGetWidth(cg) height:CGImageGetHeight(cg) error:&error][@"lines"] : nil;
+            lines = [lines sortedArrayUsingDescriptors:@[[NSSortDescriptor sortDescriptorWithKey:@"y" ascending:YES]]];
+            text = [[lines valueForKey:@"t"] componentsJoinedByString:@"\n"];
+        } @catch (NSException *e) { error = [@"Lỗi khi đọc chữ: " stringByAppendingString:e.name]; }
+        if (!text.length && !error) error = @"Không thấy chữ trong vùng này";
+        dispatch_async(dispatch_get_main_queue(), ^{ completion(error ? nil : text, error); });
+    } });
+}
+
++ (void)read:(UIImage *)image completion:(void (^)(NSArray<DHBlock *> *, NSString *))completion {
+    [DHPrefs sync];
+    dispatch_async([self queue], ^{ @autoreleasepool {
         NSArray *blocks = nil; NSString *error = nil;
         @try {
             CGImageRef cg = image.CGImage;

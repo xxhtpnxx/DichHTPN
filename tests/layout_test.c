@@ -31,5 +31,9 @@ int main(void) {
     assert(x==380 && y==10 && w==30 && h==100);
     x=10;y=20;w=100;h=30; dh_to_portrait(4, 430, 932, &x,&y,&w,&h);
     assert(x==20 && y==822 && w==30 && h==100);
+    x=10;y=20;w=100;h=50; dh_drag_rect(0, 430, 932, 40, -50, 2000, &x,&y,&w,&h);
+    assert(x==0 && y==882 && w==100 && h==50);                 // dời không ra khỏi màn hình
+    x=10;y=20;w=100;h=50; dh_drag_rect(1|4, 430, 932, 40, 500, -500, &x,&y,&w,&h);
+    assert(x==70 && y==0 && w==40 && h==70);                   // góc trên trái, không nhỏ quá mức
     puts("ok");
 }

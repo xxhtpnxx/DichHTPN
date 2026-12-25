@@ -19,6 +19,8 @@
 + (UIImage *)imageFor:(UIInterfaceOrientation)orientation region:(CGRect)region;
 /// Đọc chữ. completion chạy trên main thread.
 + (void)read:(UIImage *)image completion:(void (^)(NSArray<DHBlock *> *blocks, NSString *error))completion;
+/// Đọc mọi dòng chữ, kể cả tiếng Việt và số, để sao chép.
++ (void)readAll:(UIImage *)image completion:(void (^)(NSString *text, NSString *error))completion;
 /// Ảnh xám 48x48 để so xem màn hình có đổi không.
 + (NSData *)signature:(UIImage *)image;
 @end
