@@ -3,12 +3,14 @@ on:
   workflow_dispatch:
   push:
     branches: [xem-truoc]
+permissions:
+  contents: write
 jobs:
   preview:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, macos-15, macos-26]
+        os: [macos-26]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -25,5 +27,9 @@ jobs:
           xcrun simctl boot $D; xcrun simctl bootstatus $D; xcrun simctl install $D /tmp/Preview.app; mkdir -p shots
           for m in warm tools card long place land; do xcrun simctl launch --terminate-running-process $D dh.preview $m; sleep 7; xcrun simctl io $D screenshot shots/$m.png; done
           cd shots; for f in *.png; do sips -Z 1000 $f >/dev/null; done
-      - uses: actions/upload-artifact@v4
-        with: { name: "shots-${{ matrix.os }}", path: shots }
+      - name: Lưu ảnh vào nhánh xem trước
+        if: github.ref_name == 'xem-truoc'
+        run: |
+          rm -rf docs/preview; mkdir -p docs; mv shots docs/preview; rm -f docs/preview/warm.png
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/preview; git commit -m "Ảnh giao diện"; git pull --rebase origin xem-truoc; git push origin HEAD:xem-truoc
