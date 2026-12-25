@@ -5,7 +5,11 @@ on:
     branches: [xem-truoc]
 jobs:
   preview:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - name: Build app xem trước
@@ -22,4 +26,4 @@ jobs:
           for m in warm tools card long place land; do xcrun simctl launch --terminate-running-process $D dh.preview $m; sleep 7; xcrun simctl io $D screenshot shots/$m.png; done
           cd shots; for f in *.png; do sips -Z 1000 $f >/dev/null; done
       - uses: actions/upload-artifact@v4
-        with: { name: shots, path: shots }
+        with: { name: "shots-${{ matrix.os }}", path: shots }
