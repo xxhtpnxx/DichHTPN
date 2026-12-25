@@ -24,6 +24,7 @@ Mỗi lần đẩy code lên `main`, GitHub Actions tự build và đưa `.deb` 
 ## Cần biết
 
 - Đọc chữ chạy trên máy. **Chữ đọc được sẽ gửi tới dịch vụ dịch bạn chọn**; ảnh thì không gửi.
-- "Google miễn phí" dùng địa chỉ không chính thức, có thể bị chặn hoặc ngừng bất cứ lúc nào. Muốn ổn định thì dùng key.
+- Mặc định dịch bằng MyMemory: miễn phí, không cần key, khoảng 5000 ký tự mỗi ngày. Dùng nhiều thì nhập key Gemini miễn phí.
+- "Google miễn phí" là địa chỉ không chính thức, hay bị chặn (lỗi 429).
 - API key lưu trên máy dạng chữ thường.
 - Chưa đọc được chữ Nhật viết dọc trong truyện tranh.

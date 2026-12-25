@@ -24,6 +24,9 @@ jobs:
           mv /tmp/sdks/iPhoneOS16.5.sdk "$THEOS/sdks/"
       - name: Thử phần tính toán
         run: cc -Wall -ISources tests/layout_test.c Sources/DHLayout.c -o /tmp/t && /tmp/t && cc -Wall -ISources tests/helper_test.c Sources/DHHelper.c -o /tmp/h && /tmp/h
+      - name: Dịch thử thật (chỉ để xem, không chặn build)
+        continue-on-error: true
+        run: clang -Wall -fobjc-arc -ISources tests/translate_live.m Sources/DHTranslator.m Sources/DHPrefs.m -framework Foundation -framework NaturalLanguage -o /tmp/l && /tmp/l
       - name: Build
         run: make package FINALPACKAGE=1
       - name: Kiểm tra gói

@@ -1,6 +1,6 @@
 Package: com.xxhtpnxx.dichhtpn
 Name: DichHTPN
-Version: 0.1.2
+Version: 0.1.3
 Architecture: iphoneos-arm
 Description: Dịch chữ và ảnh trên màn hình sang tiếng Việt, bật từ Control Center.
 Maintainer: xxhtpnxx

@@ -99,7 +99,7 @@ static void DHLocked(CFNotificationCenterRef c, void *o, CFNotificationName n, c
     _app = [self frontApp];
     _orientation = [self orientation];
     BOOL blocked = [self blocked:_app];
-    DHLog(@"--- 0.1.2 che do %ld huong %ld", (long)mode, (long)_orientation);
+    DHLog(@"--- 0.1.3 che do %ld huong %ld", (long)mode, (long)_orientation);
     UIImage *shot = [DHCapture imageFor:_orientation region:CGRectNull];
     DHOverlay *overlay = [[DHOverlay alloc] initWithImage:shot orientation:_orientation];
     _overlay = overlay;

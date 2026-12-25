@@ -8,7 +8,7 @@ include $(THEOS)/makefiles/common.mk
 TWEAK_NAME = DichHTPN
 DichHTPN_FILES = $(wildcard Sources/*.m) Sources/DHLayout.c Sources/DHHelper.c
 DichHTPN_CFLAGS = -fobjc-arc -ISources
-DichHTPN_FRAMEWORKS = UIKit CoreGraphics
+DichHTPN_FRAMEWORKS = UIKit CoreGraphics NaturalLanguage
 include $(THEOS_MAKE_PATH)/tweak.mk
 
 SUBPROJECTS += Modules Prefs OCR
