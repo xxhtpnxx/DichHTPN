@@ -84,3 +84,17 @@ void dh_to_portrait(int o, double W, double H, double *x, double *y, double *w, 
     else if (o == 4) { *x = b;         *y = H - a - c; *w = d; *h = c; }
     else if (o == 2) { *x = W - a - c; *y = H - b - d; }
 }
+
+void dh_drag_rect(int g, double W, double H, double min, double dx, double dy, double *x, double *y, double *w, double *h) {
+    double l = *x, t = *y, r = l + *w, b = t + *h;
+    if (!g) {
+        dx = fmax(-l, fmin(dx, W - r)); dy = fmax(-t, fmin(dy, H - b));
+        *x = l + dx; *y = t + dy;
+        return;
+    }
+    if (g & 1) l = fmax(0, fmin(l + dx, r - min));
+    if (g & 2) r = fmin(W, fmax(r + dx, l + min));
+    if (g & 4) t = fmax(0, fmin(t + dy, b - min));
+    if (g & 8) b = fmin(H, fmax(b + dy, t + min));
+    *x = l; *y = t; *w = r - l; *h = b - t;
+}

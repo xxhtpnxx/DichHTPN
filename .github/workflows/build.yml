@@ -7,7 +7,12 @@ permissions:
   contents: write
 jobs:
   build:
-    runs-on: macos-latest
+    # GitHub hay hết máy Mac: xếp hàng hai loại, máy nào xong trước thì phát hành.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-26]
+    runs-on: ${{ matrix.os }}
     env:
       THEOS: ${{ github.workspace }}/.theos-sdk
     steps:
@@ -40,9 +45,11 @@ jobs:
           ldid -e "$ocr" | grep IOSurfaceRootUserClient
       - uses: actions/upload-artifact@v4
         with:
-          name: DichHTPN
+          name: DichHTPN-${{ matrix.os }}
           path: packages/*.deb
       - name: Đưa lên Releases
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "build-${{ github.run_number }}" packages/*.deb --target "$GITHUB_SHA" --prerelease --title "Bản thử ${{ github.run_number }}" --notes "Rootless, iOS 15 trở lên. Bản thử tự động, chưa chắc ổn định."
+        run: |
+          if gh release view "build-${{ github.run_number }}" >/dev/null 2>&1; then exit 0; fi
+          gh release create "build-${{ github.run_number }}" packages/*.deb --target "$GITHUB_SHA" --prerelease --title "Bản thử ${{ github.run_number }}" --notes "Rootless, iOS 15 trở lên. Bản thử tự động, chưa chắc ổn định."

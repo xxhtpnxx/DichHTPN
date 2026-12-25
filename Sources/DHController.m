@@ -99,7 +99,7 @@ static void DHLocked(CFNotificationCenterRef c, void *o, CFNotificationName n, c
     _app = [self frontApp];
     _orientation = [self orientation];
     BOOL blocked = [self blocked:_app];
-    DHLog(@"--- 0.1.3 che do %ld huong %ld", (long)mode, (long)_orientation);
+    DHLog(@"--- 0.2.0 che do %ld huong %ld", (long)mode, (long)_orientation);
     UIImage *shot = [DHCapture imageFor:_orientation region:CGRectNull];
     DHOverlay *overlay = [[DHOverlay alloc] initWithImage:shot orientation:_orientation];
     _overlay = overlay;
@@ -108,15 +108,38 @@ static void DHLocked(CFNotificationCenterRef c, void *o, CFNotificationName n, c
     [self watch];
     if (blocked) { [overlay fail:@"App này nằm trong danh sách không dịch"]; return; }
     if (!shot) { [overlay fail:@"Không chụp được màn hình"]; return; }
-    if (mode == DHModeFull) { [self translate:shot offset:CGPointZero skipStatusBar:YES]; return; }
+    if (mode == DHModeFull) { [self translate:shot offset:CGPointZero card:NO]; return; }
 
-    [overlay pickRegion:^(CGRect r) {
-        if (mode == DHModeLive) { [me live:r]; return; }
+    if (mode == DHModeLive) { [overlay pickRegion:^(CGRect r) { [me live:r]; }]; return; }
+
+    [overlay pickRegionWithTools:^(DHAction action, CGRect r) {
+        if (action == DHActionLive) { [me live:r]; return; }
         CGFloat k = shot.scale;
         CGImageRef cut = CGImageCreateWithImageInRect(shot.CGImage, CGRectMake(r.origin.x * k, r.origin.y * k, r.size.width * k, r.size.height * k));
         UIImage *part = cut ? [UIImage imageWithCGImage:cut scale:k orientation:UIImageOrientationUp] : nil;
         CGImageRelease(cut);
-        if (part) [me translate:part offset:r.origin skipStatusBar:NO];
+        if (!part) { [me retryWith:@"Không cắt được vùng này"]; return; }
+        if (action == DHActionCopyImage) [me copyImage:part];
+        else if (action == DHActionCopyText) [me copyText:part];
+        else [me translate:part offset:r.origin card:YES];
+    }];
+}
+
+- (void)retryWith:(NSString *)text { [_overlay retry:text]; }
+
+- (void)copyImage:(UIImage *)image {
+    UIPasteboard.generalPasteboard.image = image;
+    [_overlay finish:@"Đã chép ảnh"];
+}
+
+- (void)copyText:(UIImage *)image {
+    DHOverlay *overlay = _overlay;
+    [overlay status:@"Đang đọc chữ" busy:YES];
+    [DHCapture readAll:image completion:^(NSString *text, NSString *error) {
+        if (self->_overlay != overlay) return;
+        if (!text) { [overlay retry:error]; return; }
+        UIPasteboard.generalPasteboard.string = text;
+        [overlay finish:@"Đã chép chữ"];
     }];
 }
 
@@ -125,23 +148,24 @@ static void DHLocked(CFNotificationCenterRef c, void *o, CFNotificationName n, c
     if (!_live) { _job++; [_watch invalidate]; _watch = nil; }
 }
 
-- (void)translate:(UIImage *)image offset:(CGPoint)offset skipStatusBar:(BOOL)skip {
+- (void)translate:(UIImage *)image offset:(CGPoint)offset card:(BOOL)card {
     DHOverlay *overlay = _overlay;
+    void (^failed)(NSString *) = ^(NSString *text) { card ? [overlay retry:text] : [overlay fail:text]; };
     BOOL portrait = UIInterfaceOrientationIsPortrait(_orientation);
     [overlay status:@"Đang đọc chữ" busy:YES];
     [DHCapture read:image completion:^(NSArray<DHBlock *> *blocks, NSString *error) {
         if (self->_overlay != overlay) return; // người dùng đã tắt
-        if (error) { [overlay fail:error]; return; }
-        if (skip && portrait) // bỏ giờ và tên nhà mạng trên cùng
+        if (error) { failed(error); return; }
+        if (!card && portrait) // bỏ giờ và tên nhà mạng trên cùng
             blocks = [blocks filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(DHBlock *b, NSDictionary *d) { return CGRectGetMidY(b.frame) > overlay.statusBarHeight; }]];
-        if (!blocks.count) { [overlay fail:@"Không thấy chữ nước ngoài nào"]; return; }
+        if (!blocks.count) { failed(@"Không thấy chữ nước ngoài nào"); return; }
         [overlay status:@"Đang dịch" busy:YES];
         [DHTranslator translate:[blocks valueForKey:@"text"] completion:^(NSArray<NSString *> *r, NSString *err) {
             if (self->_overlay != overlay) return;
             DHLog(@"dich %lu doan: %@", (unsigned long)blocks.count, err ?: @"ok");
-            if (!r) { [overlay fail:err]; return; }
+            if (!r) { failed(err); return; }
             [blocks enumerateObjectsUsingBlock:^(DHBlock *b, NSUInteger i, BOOL *stop) { b.translation = r[i]; }];
-            @try { [overlay show:blocks offset:offset]; DHLog(@"da hien ban dich"); }
+            @try { card ? [overlay showCard:blocks offset:offset] : [overlay show:blocks offset:offset]; DHLog(@"da hien ban dich"); }
             @catch (NSException *e) { DHLog(@"ngoai le khi hien: %@ %@", e.name, e.reason); [overlay fail:@"Lỗi khi hiện bản dịch"]; }
         }];
     }];

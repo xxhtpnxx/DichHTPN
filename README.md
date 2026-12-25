@@ -8,7 +8,11 @@ Tweak dịch chữ và ảnh trên màn hình sang tiếng Việt, bật từ Co
 | Dịch vùng chọn | Kéo khung quanh chỗ cần dịch |
 | Dịch trực tiếp | Theo dõi một vùng, chữ đổi thì dịch lại; bấm nút lần nữa để tắt |
 
-Khi chữ dịch đang hiện: chạm chữ để xem gốc, nhấn giữ để chép, chạm chỗ trống để tắt.
+**Dịch vùng chọn:** vẽ khung xong vẫn kéo góc, kéo cạnh hoặc dời được. Thanh công cụ có Dịch, Chép chữ, Chép ảnh, Trực tiếp, Hủy. Bảng kết quả có sao chép bản dịch, chép gốc, nghe đọc và đè lên ảnh.
+
+**Dịch màn hình:** chạm chữ để xem gốc, nhấn giữ để chép một đoạn, hoặc dùng thanh dưới cùng để chép hết.
+
+<img src="docs/preview/tools.png" width="240"> <img src="docs/preview/card.png" width="240">
 
 ## Cài
 
