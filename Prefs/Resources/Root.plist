@@ -210,6 +210,22 @@
 			<key>placeholder</key>
 			<string>bank, momo, zalopay</string>
 		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Nhật ký chỉ ghi từng bước và mã lỗi, không ghi chữ trên màn hình.</string>
+			<key>label</key>
+			<string>Báo lỗi</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>copyLog</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Chép nhật ký</string>
+		</dict>
 	</array>
 	<key>title</key>
 	<string>DichHTPN</string>

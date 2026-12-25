@@ -1,7 +1,9 @@
 #import "DHCapture.h"
 #import "DHLayout.h"
+#import "DHHelper.h"
+#import "DHLog.h"
 #import "DHPrefs.h"
-#import <Vision/Vision.h>
+#import <rootless.h>
 
 // Hàm riêng của UIKit: trong SpringBoard nó chụp toàn bộ màn hình, gồm cả app đang mở.
 extern UIImage *_UICreateScreenUIImage(void) NS_RETURNS_RETAINED;
@@ -83,54 +85,74 @@ extern UIImage *_UICreateScreenUIImage(void) NS_RETURNS_RETAINED;
 
 + (BOOL)joinsWithoutSpace:(NSString *)t { return t.length && [t characterAtIndex:t.length - 1] >= 0x2E80 && !([t characterAtIndex:t.length - 1] >= 0xAC00 && [t characterAtIndex:t.length - 1] <= 0xD7AF); }
 
-+ (VNRecognizeTextRequest *)request {
-    VNRecognizeTextRequest *r = [VNRecognizeTextRequest new];
-    r.recognitionLevel = VNRequestTextRecognitionLevelAccurate;
-    r.usesLanguageCorrection = YES;
-    NSString *lang = [DHPrefs string:@"source" or:@"auto"];
-    NSArray *want = [lang isEqualToString:@"auto"] ? @[@"zh-Hans", @"zh-Hant", @"ja-JP", @"ko-KR", @"en-US"]
-                  : [lang isEqualToString:@"en-US"] ? @[lang] : @[lang, @"en-US"];
-    NSArray *have = [r supportedRecognitionLanguagesAndReturnError:nil] ?: @[];
-    NSMutableArray *use = [NSMutableArray array];
-    for (NSString *l in want) if ([have containsObject:l]) [use addObject:l];
-    if (use.count) r.recognitionLanguages = use;
-    if (@available(iOS 16.0, *)) r.automaticallyDetectsLanguage = [lang isEqualToString:@"auto"];
-    return r;
+// Điểm ảnh RGBX của ảnh, dùng cho cả đọc chữ lẫn lấy màu.
++ (NSData *)pixels:(CGImageRef)cg {
+    size_t w = CGImageGetWidth(cg), h = CGImageGetHeight(cg);
+    NSMutableData *px = [NSMutableData dataWithLength:w * h * 4];
+    CGColorSpaceRef rgb = CGColorSpaceCreateDeviceRGB();
+    CGContextRef c = w && h ? CGBitmapContextCreate(px.mutableBytes, w, h, 8, w * 4, rgb, (CGBitmapInfo)kCGImageAlphaNoneSkipLast | kCGBitmapByteOrder32Big) : NULL;
+    CGColorSpaceRelease(rgb);
+    if (!c) return nil;
+    CGContextDrawImage(c, CGRectMake(0, 0, w, h), cg);
+    CGContextRelease(c);
+    return px;
+}
+
++ (NSDictionary *)recognize:(NSData *)px width:(size_t)w height:(size_t)h error:(NSString **)error {
+    static BOOL cpu = NO; // đã hỏng một lần với chip AI/GPU thì từ đó chỉ dùng CPU
+    NSString *lang = [DHPrefs string:@"source" or:@"auto"], *path = ROOT_PATH_NS(@"/usr/libexec/dichhtpn-ocr");
+    for (;;) {
+        DHRequest q = { DH_MAGIC, (uint32_t)w, (uint32_t)h, cpu, {0} };
+        strlcpy(q.lang, lang.UTF8String, sizeof q.lang);
+        char *out; size_t len; int detail;
+        CFAbsoluteTime t = CFAbsoluteTimeGetCurrent();
+        int r = dh_helper_call(path.fileSystemRepresentation, &q, px.bytes, 30, &out, &len, &detail);
+        id json = r == DH_OK ? [NSJSONSerialization JSONObjectWithData:[NSData dataWithBytesNoCopy:out length:len freeWhenDone:YES] options:0 error:nil] : nil;
+        NSString *why = [json isKindOfClass:NSDictionary.class] ? json[@"error"] : nil;
+        NSArray *lines = [json isKindOfClass:NSDictionary.class] ? json[@"lines"] : nil;
+        DHLog(@"doc chu %zux%zu %@ cpu=%d -> r=%d detail=%d dong=%lu %.2fs %@", w, h, lang, cpu, r, detail, (unsigned long)lines.count, CFAbsoluteTimeGetCurrent() - t, why ?: @"");
+        if (lines) return json;
+        if (r == DH_NO_SPAWN) { *error = [NSString stringWithFormat:@"Không mở được bộ đọc chữ (mã %d)", detail]; return nil; }
+        if (cpu) {
+            *error = why ? [@"Không đọc được chữ: " stringByAppendingString:why]
+                   : r == DH_TIMEOUT ? @"Bộ đọc chữ chạy quá lâu" : [NSString stringWithFormat:@"Bộ đọc chữ bị sập (mã %d)", detail];
+            return nil;
+        }
+        cpu = YES;
+    }
 }
 
 + (void)read:(UIImage *)image completion:(void (^)(NSArray<DHBlock *> *, NSString *))completion {
+    static dispatch_queue_t queue; static dispatch_once_t once;
+    dispatch_once(&once, ^{ queue = dispatch_queue_create("com.xxhtpnxx.dichhtpn.ocr", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INITIATED, 0)); });
     [DHPrefs sync];
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{ @autoreleasepool {
-        NSError *err = nil;
-        VNRecognizeTextRequest *req = [self request];
-        BOOL ok = [[[VNImageRequestHandler alloc] initWithCGImage:image.CGImage options:@{}] performRequests:@[req] error:&err];
-        if (!ok) { // chip AI không dùng được trong SpringBoard thì chuyển sang CPU
-            req = [self request];
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
-            req.usesCPUOnly = YES;
-#pragma clang diagnostic pop
-            ok = [[[VNImageRequestHandler alloc] initWithCGImage:image.CGImage options:@{}] performRequests:@[req] error:&err];
+    dispatch_async(queue, ^{ @autoreleasepool {
+        NSArray *blocks = nil; NSString *error = nil;
+        @try {
+            CGImageRef cg = image.CGImage;
+            NSData *px = cg ? [self pixels:cg] : nil;
+            NSDictionary *res = px ? [self recognize:px width:CGImageGetWidth(cg) height:CGImageGetHeight(cg) error:&error] : nil;
+            if (res) blocks = [self blocksFrom:res[@"lines"] image:image pixels:px];
+            else if (!error) error = @"Không lấy được ảnh màn hình";
+        } @catch (NSException *e) { // để lọt ra ngoài là máy vào Safe Mode
+            DHLog(@"ngoai le khi doc: %@ %@", e.name, e.reason);
+            blocks = nil; error = [@"Lỗi khi đọc chữ: " stringByAppendingString:e.name];
         }
-        NSArray *blocks = ok ? [self blocksFrom:req.results image:image] : nil;
-        NSString *msg = ok ? nil : [@"Không đọc được chữ: " stringByAppendingString:err.localizedDescription ?: @""];
-        dispatch_async(dispatch_get_main_queue(), ^{ completion(blocks, msg); });
+        DHLog(@"so doan can dich: %lu", (unsigned long)blocks.count);
+        dispatch_async(dispatch_get_main_queue(), ^{ completion(blocks, error); });
     } });
 }
 
-+ (NSArray<DHBlock *> *)blocksFrom:(NSArray<VNRecognizedTextObservation *> *)results image:(UIImage *)image {
++ (NSArray<DHBlock *> *)blocksFrom:(NSArray<NSDictionary *> *)results image:(UIImage *)image pixels:(NSData *)px {
     CGFloat W = image.size.width, H = image.size.height;
     NSMutableArray<NSString *> *texts = [NSMutableArray array];
     NSMutableData *buf = [NSMutableData data];
-    // Vision đếm từ dưới lên; sắp từ trên xuống để ghép câu đúng thứ tự.
-    for (VNRecognizedTextObservation *o in [results sortedArrayUsingComparator:^NSComparisonResult(VNRecognizedTextObservation *a, VNRecognizedTextObservation *b) {
-        return [@(CGRectGetMaxY(b.boundingBox)) compare:@(CGRectGetMaxY(a.boundingBox))]; }]) {
-        VNRecognizedText *t = [o topCandidates:1].firstObject;
-        if (t.confidence < 0.3 || ![self worthTranslating:t.string]) continue;
-        CGRect b = o.boundingBox;
-        DHLine l = { b.origin.x * W, (1 - CGRectGetMaxY(b)) * H, b.size.width * W, b.size.height * H, 0 };
+    for (NSDictionary *o in [results sortedArrayUsingDescriptors:@[[NSSortDescriptor sortDescriptorWithKey:@"y" ascending:YES]]]) {
+        NSString *t = o[@"t"];
+        if ([o[@"c"] doubleValue] < 0.25 || ![self worthTranslating:t]) continue;
+        DHLine l = { [o[@"x"] doubleValue] * W, [o[@"y"] doubleValue] * H, [o[@"w"] doubleValue] * W, [o[@"h"] doubleValue] * H, 0 };
         [buf appendBytes:&l length:sizeof l];
-        [texts addObject:[t.string stringByReplacingOccurrencesOfString:@"\n" withString:@" "]];
+        [texts addObject:[t stringByReplacingOccurrencesOfString:@"\n" withString:@" "]];
     }
     int n = (int)texts.count;
     DHLine *lines = buf.mutableBytes;
@@ -138,12 +160,6 @@ extern UIImage *_UICreateScreenUIImage(void) NS_RETURNS_RETAINED;
 
     CGImageRef cg = image.CGImage;
     size_t pw = CGImageGetWidth(cg), ph = CGImageGetHeight(cg);
-    NSMutableData *px = [NSMutableData dataWithLength:pw * ph * 4];
-    CGColorSpaceRef rgb = CGColorSpaceCreateDeviceRGB();
-    CGContextRef ctx = CGBitmapContextCreate(px.mutableBytes, pw, ph, 8, pw * 4, rgb, (CGBitmapInfo)kCGImageAlphaNoneSkipLast | kCGBitmapByteOrder32Big);
-    CGColorSpaceRelease(rgb);
-    if (ctx) { CGContextDrawImage(ctx, CGRectMake(0, 0, pw, ph), cg); CGContextRelease(ctx); }
-
     NSMutableArray<DHBlock *> *out = [NSMutableArray array];
     for (int g = 0; g < groups; g++) {
         DHBlock *b = [DHBlock new];

@@ -1,6 +1,7 @@
 #import "DHLive.h"
 #import "DHCapture.h"
 #import "DHLayout.h"
+#import "DHLog.h"
 #import "DHOverlay.h"
 #import "DHTranslator.h"
 
@@ -13,6 +14,7 @@
     NSData *_last, *_done;
     NSString *_text;
     BOOL _busy, _stopped;
+    int _waited;
 }
 
 - (instancetype)initWithRegion:(CGRect)region orientation:(UIInterfaceOrientation)o {
@@ -85,12 +87,16 @@
     if (_busy || _stopped) return;
     UIImage *img = [DHCapture imageFor:_orientation region:_region];
     NSData *sig = img ? [DHCapture signature:img] : nil;
-    if (!sig) return;
+    if (!sig) { _label.text = @"Không chụp được vùng này"; return; }
     BOOL moving = !_last || dh_changed(_last.bytes, sig.bytes, (int)sig.length);
     _last = sig;
     // Đợi chữ chạy xong (hai lần chụp giống nhau) và khác lần đã dịch thì mới đọc.
-    if (moving || (_done && !dh_changed(_done.bytes, sig.bytes, (int)sig.length))) return;
+    // Video phía sau chữ thì hình không bao giờ đứng yên: sau vài nhịp cứ đọc.
+    if (moving && ++_waited < 3) return;
+    if (_done && !dh_changed(_done.bytes, sig.bytes, (int)sig.length)) return;
+    _waited = 0;
     _busy = YES;
+    if (!_text) _label.text = @"Đang đọc chữ…";
     __weak typeof(self) me = self;
     [DHCapture read:img completion:^(NSArray<DHBlock *> *blocks, NSString *error) { [me read:blocks error:error signature:sig]; }];
 }
@@ -101,11 +107,14 @@
     if (error) { _label.text = error; _busy = NO; return; }
     NSArray<NSString *> *texts = [blocks valueForKey:@"text"];
     NSString *all = [texts componentsJoinedByString:@"\n"];
-    if (!texts.count || [all isEqualToString:_text]) { _busy = NO; return; }
+    if (!texts.count) { if (!_text) _label.text = @"Chưa thấy chữ nước ngoài trong vùng này"; _busy = NO; return; }
+    if ([all isEqualToString:_text]) { _busy = NO; return; }
+    if (!_text) _label.text = @"Đang dịch…";
     __weak typeof(self) weakMe = self;
     [DHTranslator translate:texts completion:^(NSArray<NSString *> *r, NSString *err) {
         __strong typeof(weakMe) me = weakMe;
         if (!me || me->_stopped) return;
+        DHLog(@"truc tiep dich: %@", err ?: @"ok");
         if (r) { me->_text = all; me->_label.text = [r componentsJoinedByString:@"\n"]; me->_busy = NO; return; }
         me->_label.text = err;
         // Lỗi mạng hoặc hết lượt: nghỉ 5 giây rồi mới thử lại.

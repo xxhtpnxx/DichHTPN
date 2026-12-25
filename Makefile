@@ -6,10 +6,10 @@ INSTALL_TARGET_PROCESSES = SpringBoard
 include $(THEOS)/makefiles/common.mk
 
 TWEAK_NAME = DichHTPN
-DichHTPN_FILES = $(wildcard Sources/*.m) Sources/DHLayout.c
+DichHTPN_FILES = $(wildcard Sources/*.m) Sources/DHLayout.c Sources/DHHelper.c
 DichHTPN_CFLAGS = -fobjc-arc -ISources
-DichHTPN_FRAMEWORKS = UIKit CoreGraphics Vision
+DichHTPN_FRAMEWORKS = UIKit CoreGraphics
 include $(THEOS_MAKE_PATH)/tweak.mk
 
-SUBPROJECTS += Modules Prefs
+SUBPROJECTS += Modules Prefs OCR
 include $(THEOS_MAKE_PATH)/aggregate.mk

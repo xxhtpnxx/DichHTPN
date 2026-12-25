@@ -1,6 +1,7 @@
 #import "DHController.h"
 #import "DHCapture.h"
 #import "DHLive.h"
+#import "DHLog.h"
 #import "DHOverlay.h"
 #import "DHPrefs.h"
 #import "DHTranslator.h"
@@ -98,6 +99,7 @@ static void DHLocked(CFNotificationCenterRef c, void *o, CFNotificationName n, c
     _app = [self frontApp];
     _orientation = [self orientation];
     BOOL blocked = [self blocked:_app];
+    DHLog(@"--- 0.1.1 che do %ld huong %ld", (long)mode, (long)_orientation);
     UIImage *shot = [DHCapture imageFor:_orientation region:CGRectNull];
     DHOverlay *overlay = [[DHOverlay alloc] initWithImage:shot orientation:_orientation];
     _overlay = overlay;
@@ -136,9 +138,11 @@ static void DHLocked(CFNotificationCenterRef c, void *o, CFNotificationName n, c
         [overlay status:@"Đang dịch" busy:YES];
         [DHTranslator translate:[blocks valueForKey:@"text"] completion:^(NSArray<NSString *> *r, NSString *err) {
             if (self->_overlay != overlay) return;
+            DHLog(@"dich %lu doan: %@", (unsigned long)blocks.count, err ?: @"ok");
             if (!r) { [overlay fail:err]; return; }
             [blocks enumerateObjectsUsingBlock:^(DHBlock *b, NSUInteger i, BOOL *stop) { b.translation = r[i]; }];
-            [overlay show:blocks offset:offset];
+            @try { [overlay show:blocks offset:offset]; DHLog(@"da hien ban dich"); }
+            @catch (NSException *e) { DHLog(@"ngoai le khi hien: %@ %@", e.name, e.reason); [overlay fail:@"Lỗi khi hiện bản dịch"]; }
         }];
     }];
 }

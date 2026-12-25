@@ -23,7 +23,7 @@ jobs:
           git -C /tmp/sdks sparse-checkout set iPhoneOS16.5.sdk
           mv /tmp/sdks/iPhoneOS16.5.sdk "$THEOS/sdks/"
       - name: Thử phần tính toán
-        run: cc -Wall -ISources tests/layout_test.c Sources/DHLayout.c -o /tmp/t && /tmp/t
+        run: cc -Wall -ISources tests/layout_test.c Sources/DHLayout.c -o /tmp/t && /tmp/t && cc -Wall -ISources tests/helper_test.c Sources/DHHelper.c -o /tmp/h && /tmp/h
       - name: Build
         run: make package FINALPACKAGE=1
       - name: Kiểm tra gói
@@ -32,6 +32,9 @@ jobs:
           dpkg-deb -x packages/*.deb /tmp/pkg
           lib=$(find /tmp/pkg -name DichHTPN.dylib)
           lipo -archs "$lib" | grep arm64e
+          ocr=$(find /tmp/pkg -name dichhtpn-ocr)
+          test "$(lipo -archs "$ocr")" = arm64
+          ldid -e "$ocr" | grep no-sandbox
       - uses: actions/upload-artifact@v4
         with:
           name: DichHTPN
