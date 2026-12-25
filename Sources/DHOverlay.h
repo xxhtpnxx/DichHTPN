@@ -10,6 +10,7 @@
 @interface DHOverlay : NSObject
 - (instancetype)initWithImage:(UIImage *)image orientation:(UIInterfaceOrientation)orientation;
 @property (nonatomic, copy) void (^onClose)(void);
+@property (nonatomic, readonly) CGFloat statusBarHeight;
 - (void)pickRegion:(void (^)(CGRect region))done;
 - (void)status:(NSString *)text busy:(BOOL)busy;
 - (void)show:(NSArray<DHBlock *> *)blocks offset:(CGPoint)offset;

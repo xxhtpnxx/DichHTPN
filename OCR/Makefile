@@ -5,7 +5,7 @@ include $(THEOS)/makefiles/common.mk
 TOOL_NAME = dichhtpn-ocr
 dichhtpn-ocr_FILES = main.m
 dichhtpn-ocr_CFLAGS = -fobjc-arc
-dichhtpn-ocr_FRAMEWORKS = Foundation CoreGraphics Vision
+dichhtpn-ocr_FRAMEWORKS = Foundation CoreGraphics IOSurface Vision
 dichhtpn-ocr_CODESIGN_FLAGS = -Sentitlements.plist
 dichhtpn-ocr_INSTALL_PATH = /usr/libexec
 

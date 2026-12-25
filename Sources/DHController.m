@@ -99,7 +99,7 @@ static void DHLocked(CFNotificationCenterRef c, void *o, CFNotificationName n, c
     _app = [self frontApp];
     _orientation = [self orientation];
     BOOL blocked = [self blocked:_app];
-    DHLog(@"--- 0.1.1 che do %ld huong %ld", (long)mode, (long)_orientation);
+    DHLog(@"--- 0.1.2 che do %ld huong %ld", (long)mode, (long)_orientation);
     UIImage *shot = [DHCapture imageFor:_orientation region:CGRectNull];
     DHOverlay *overlay = [[DHOverlay alloc] initWithImage:shot orientation:_orientation];
     _overlay = overlay;
@@ -133,7 +133,7 @@ static void DHLocked(CFNotificationCenterRef c, void *o, CFNotificationName n, c
         if (self->_overlay != overlay) return; // người dùng đã tắt
         if (error) { [overlay fail:error]; return; }
         if (skip && portrait) // bỏ giờ và tên nhà mạng trên cùng
-            blocks = [blocks filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(DHBlock *b, NSDictionary *d) { return CGRectGetMidY(b.frame) > 46; }]];
+            blocks = [blocks filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(DHBlock *b, NSDictionary *d) { return CGRectGetMidY(b.frame) > overlay.statusBarHeight; }]];
         if (!blocks.count) { [overlay fail:@"Không thấy chữ nước ngoài nào"]; return; }
         [overlay status:@"Đang dịch" busy:YES];
         [DHTranslator translate:[blocks valueForKey:@"text"] completion:^(NSArray<NSString *> *r, NSString *err) {

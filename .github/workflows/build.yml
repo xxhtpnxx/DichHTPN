@@ -34,7 +34,7 @@ jobs:
           lipo -archs "$lib" | grep arm64e
           ocr=$(find /tmp/pkg -name dichhtpn-ocr)
           test "$(lipo -archs "$ocr")" = arm64
-          ldid -e "$ocr" | grep no-sandbox
+          ldid -e "$ocr" | grep IOSurfaceRootUserClient
       - uses: actions/upload-artifact@v4
         with:
           name: DichHTPN

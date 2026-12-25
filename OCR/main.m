@@ -1,6 +1,7 @@
 // Tiến trình đọc chữ. Chạy riêng để Vision có hỏng cũng không kéo SpringBoard vào Safe Mode.
 #import <CoreGraphics/CoreGraphics.h>
 #import <Foundation/Foundation.h>
+#import <IOSurface/IOSurfaceRef.h>
 #import <Vision/Vision.h>
 #include <poll.h>
 #include <unistd.h>
@@ -15,6 +16,14 @@ static BOOL writeAll(const void *buf, size_t n) {
     const char *p = buf;
     while (n) { ssize_t k = write(1, p, n); if (k <= 0) return NO; p += k; n -= (size_t)k; }
     return YES;
+}
+
+// Ghi kèm vào lỗi để biết tiến trình này có được cấp bộ nhớ ảnh hay không.
+static NSString *surfaceState(void) {
+    IOSurfaceRef s = IOSurfaceCreate((__bridge CFDictionaryRef)@{(id)kIOSurfaceWidth: @64, (id)kIOSurfaceHeight: @64, (id)kIOSurfaceBytesPerElement: @4});
+    if (!s) return @"IOSurface bị chặn";
+    CFRelease(s);
+    return @"IOSurface ok";
 }
 
 static id recognize(CGImageRef image, NSString *lang, BOOL cpu) {
@@ -34,7 +43,7 @@ static id recognize(CGImageRef image, NSString *lang, BOOL cpu) {
 #pragma clang diagnostic pop
     NSError *err = nil;
     if (![[[VNImageRequestHandler alloc] initWithCGImage:image options:@{}] performRequests:@[r] error:&err])
-        return @{@"error": err.localizedDescription ?: @"Vision lỗi"};
+        return @{@"error": [NSString stringWithFormat:@"%@ [%@]", err.localizedDescription ?: @"Vision lỗi", surfaceState()]};
     NSMutableArray *lines = [NSMutableArray array];
     for (VNRecognizedTextObservation *o in r.results) {
         VNRecognizedText *t = [o topCandidates:1].firstObject;

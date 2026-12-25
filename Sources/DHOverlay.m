@@ -92,6 +92,8 @@
     busy ? [_spin startAnimating] : [_spin stopAnimating];
 }
 
+- (CGFloat)statusBarHeight { return MAX(_window.safeAreaInsets.top, 20); }
+
 - (void)fail:(NSString *)text {
     if (_closed) return;
     [self status:text busy:NO];

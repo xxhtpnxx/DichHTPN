@@ -4,4 +4,19 @@
 	<key>platform-application</key><true/>
 	<key>com.apple.private.security.no-sandbox</key><true/>
 	<key>com.apple.private.security.container-required</key><false/>
+	<!-- Vision cần bộ nhớ ảnh (IOSurface), GPU và chip AI -->
+	<key>com.apple.security.iokit-user-client-class</key>
+	<array>
+		<string>IOSurfaceRootUserClient</string>
+		<string>IOSurfaceAcceleratorClient</string>
+		<string>AGXCommandQueue</string>
+		<string>AGXDevice</string>
+		<string>AGXDeviceUserClient</string>
+		<string>AGXSharedUserClient</string>
+		<string>IOAccelContext2</string>
+		<string>IOAccelDevice2</string>
+		<string>IOAccelSharedUserClient2</string>
+		<string>IOGPUDeviceUserClient</string>
+		<string>H11ANEInDirectPathClient</string>
+	</array>
 </dict></plist>
