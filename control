@@ -1,0 +1,9 @@
+Package: com.xxhtpnxx.dichhtpn
+Name: DichHTPN
+Version: 0.1.0
+Architecture: iphoneos-arm
+Description: Dịch chữ và ảnh trên màn hình sang tiếng Việt, bật từ Control Center.
+Maintainer: xxhtpnxx
+Author: xxhtpnxx
+Section: Tweaks
+Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader, com.opa334.ccsupport

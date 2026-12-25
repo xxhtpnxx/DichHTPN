@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Biết chắc chữ gốc là tiếng gì thì chọn đúng tiếng đó, đọc sẽ chính xác hơn Tự nhận.</string>
+			<key>label</key>
+			<string>Dịch</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<string>auto</string>
+			<key>defaults</key>
+			<string>com.xxhtpnxx.dichhtpn</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>key</key>
+			<string>source</string>
+			<key>label</key>
+			<string>Chữ gốc</string>
+			<key>validTitles</key>
+			<array>
+				<string>Tự nhận</string>
+				<string>Trung giản thể</string>
+				<string>Trung phồn thể</string>
+				<string>Nhật</string>
+				<string>Hàn</string>
+				<string>Anh</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<string>auto</string>
+				<string>zh-Hans</string>
+				<string>zh-Hant</string>
+				<string>ja-JP</string>
+				<string>ko-KR</string>
+				<string>en-US</string>
+			</array>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<string>google</string>
+			<key>defaults</key>
+			<string>com.xxhtpnxx.dichhtpn</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>key</key>
+			<string>engine</string>
+			<key>label</key>
+			<string>Dịch bằng</string>
+			<key>validTitles</key>
+			<array>
+				<string>Google miễn phí</string>
+				<string>Google Cloud (cần key)</string>
+				<string>AI (cần key)</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<string>google</string>
+				<string>cloud</string>
+				<string>llm</string>
+			</array>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>testTranslate</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Thử dịch một câu</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Google Cloud</string>
+		</dict>
+		<dict>
+			<key>autoCaps</key>
+			<string>none</string>
+			<key>cell</key>
+			<string>PSSecureEditTextCell</string>
+			<key>defaults</key>
+			<string>com.xxhtpnxx.dichhtpn</string>
+			<key>key</key>
+			<string>cloudKey</string>
+			<key>keyboard</key>
+			<string>default</string>
+			<key>label</key>
+			<string>API key</string>
+			<key>noAutoCorrect</key>
+			<true/>
+			<key>placeholder</key>
+			<string>Key Cloud Translation</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Dùng được với dịch vụ nhận định dạng /chat/completions. Tên riêng viết dạng: gốc=dịch; gốc=dịch. Chỉ áp dụng khi dịch bằng AI.</string>
+			<key>label</key>
+			<string>AI</string>
+		</dict>
+		<dict>
+			<key>autoCaps</key>
+			<string>none</string>
+			<key>cell</key>
+			<string>PSEditTextCell</string>
+			<key>defaults</key>
+			<string>com.xxhtpnxx.dichhtpn</string>
+			<key>key</key>
+			<string>llmURL</string>
+			<key>keyboard</key>
+			<string>default</string>
+			<key>label</key>
+			<string>Địa chỉ</string>
+			<key>noAutoCorrect</key>
+			<true/>
+			<key>placeholder</key>
+			<string>https://…/v1</string>
+		</dict>
+		<dict>
+			<key>autoCaps</key>
+			<string>none</string>
+			<key>cell</key>
+			<string>PSSecureEditTextCell</string>
+			<key>defaults</key>
+			<string>com.xxhtpnxx.dichhtpn</string>
+			<key>key</key>
+			<string>llmKey</string>
+			<key>keyboard</key>
+			<string>default</string>
+			<key>label</key>
+			<string>API key</string>
+			<key>noAutoCorrect</key>
+			<true/>
+			<key>placeholder</key>
+			<string>Key của dịch vụ AI</string>
+		</dict>
+		<dict>
+			<key>autoCaps</key>
+			<string>none</string>
+			<key>cell</key>
+			<string>PSEditTextCell</string>
+			<key>defaults</key>
+			<string>com.xxhtpnxx.dichhtpn</string>
+			<key>key</key>
+			<string>llmModel</string>
+			<key>keyboard</key>
+			<string>default</string>
+			<key>label</key>
+			<string>Model</string>
+			<key>noAutoCorrect</key>
+			<true/>
+			<key>placeholder</key>
+			<string>Tên model</string>
+		</dict>
+		<dict>
+			<key>autoCaps</key>
+			<string>none</string>
+			<key>cell</key>
+			<string>PSEditTextCell</string>
+			<key>defaults</key>
+			<string>com.xxhtpnxx.dichhtpn</string>
+			<key>key</key>
+			<string>glossary</string>
+			<key>keyboard</key>
+			<string>default</string>
+			<key>label</key>
+			<string>Tên riêng</string>
+			<key>noAutoCorrect</key>
+			<true/>
+			<key>placeholder</key>
+			<string>リン=Rin; 青い鍵=Chìa khóa xanh</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Các phần của bundle ID, cách nhau bằng dấu phẩy. Chữ trên màn hình được gửi tới dịch vụ dịch bạn chọn, nên chặn app ngân hàng và app riêng tư. API key lưu trên máy dạng chữ thường, không mã hóa.</string>
+			<key>label</key>
+			<string>Không dịch trong app</string>
+		</dict>
+		<dict>
+			<key>autoCaps</key>
+			<string>none</string>
+			<key>cell</key>
+			<string>PSEditTextCell</string>
+			<key>default</key>
+			<string>bank, momo, zalopay</string>
+			<key>defaults</key>
+			<string>com.xxhtpnxx.dichhtpn</string>
+			<key>key</key>
+			<string>blocked</string>
+			<key>keyboard</key>
+			<string>default</string>
+			<key>label</key>
+			<string>Chặn</string>
+			<key>noAutoCorrect</key>
+			<true/>
+			<key>placeholder</key>
+			<string>bank, momo, zalopay</string>
+		</dict>
+	</array>
+	<key>title</key>
+	<string>DichHTPN</string>
+</dict>
+</plist>

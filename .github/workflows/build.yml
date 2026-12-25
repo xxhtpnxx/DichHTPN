@@ -1,0 +1,42 @@
+name: Build deb
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-latest
+    env:
+      THEOS: ${{ github.workspace }}/.theos-sdk
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cài công cụ
+        run: |
+          brew install ldid make dpkg
+          echo "$(brew --prefix make)/libexec/gnubin" >> "$GITHUB_PATH"
+      - name: Tải Theos và SDK
+        run: |
+          git clone --depth 1 --recursive --shallow-submodules https://github.com/theos/theos "$THEOS"
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks /tmp/sdks
+          git -C /tmp/sdks sparse-checkout set iPhoneOS16.5.sdk
+          mv /tmp/sdks/iPhoneOS16.5.sdk "$THEOS/sdks/"
+      - name: Thử phần tính toán
+        run: cc -Wall -ISources tests/layout_test.c Sources/DHLayout.c -o /tmp/t && /tmp/t
+      - name: Build
+        run: make package FINALPACKAGE=1
+      - name: Kiểm tra gói
+        run: |
+          dpkg-deb -I packages/*.deb && dpkg-deb -c packages/*.deb
+          dpkg-deb -x packages/*.deb /tmp/pkg
+          lib=$(find /tmp/pkg -name DichHTPN.dylib)
+          lipo -archs "$lib" | grep arm64e
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DichHTPN
+          path: packages/*.deb
+      - name: Đưa lên Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "build-${{ github.run_number }}" packages/*.deb --target "$GITHUB_SHA" --prerelease --title "Bản thử ${{ github.run_number }}" --notes "Rootless, iOS 15 trở lên. Bản thử tự động, chưa chắc ổn định."
