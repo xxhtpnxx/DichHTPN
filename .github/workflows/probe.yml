@@ -1,0 +1,12 @@
+name: Thử nguồn dịch
+on:
+  push:
+    branches: [thu-nguon-dich]
+jobs:
+  probe:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - run: clang -fobjc-arc tests/apple_dump.m -framework Foundation -o /tmp/d && sw_vers && /tmp/d
+      - run: clang -Wall -fobjc-arc -ISources tests/translate_live.m Sources/DHTranslator.m Sources/DHPrefs.m -framework Foundation -framework NaturalLanguage -o /tmp/t && /tmp/t
+      - run: defaults write com.xxhtpnxx.dichhtpn engine google && (/tmp/t || true)
