@@ -4,7 +4,7 @@ on:
     branches: [thu-nguon-dich]
 jobs:
   probe:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - run: clang -fobjc-arc tests/apple_dump.m -framework Foundation -o /tmp/d && sw_vers && /tmp/d
